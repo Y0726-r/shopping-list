@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🛒 おかいものリスト</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --pink:   #FF6B9D;
+      --yellow: #FFD93D;
+      --mint:   #6BCB77;
+      --blue:   #4D96FF;
+      --purple: #C77DFF;
+      --orange: #FF9A3C;
+      --bg:     #FFF9F0;
+      --card:   #FFFFFF;
+      --text:   #2D2D2D;
+      --sub:    #9B8EA8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      font-family: 'Nunito', sans-serif;
+      min-height: 100vh;
+      padding-bottom: 100px;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,107,157,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(77,150,255,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(255,217,61,0.05) 0%, transparent 60%);
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      background: linear-gradient(135deg, #FF6B9D 0%, #FF9A3C 50%, #FFD93D 100%);
+      padding: 20px 20px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 150px; height: 150px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -20px; left: 30px;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative; z-index: 1;
+    }
+    .header-title {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .header-title h1 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 26px; color: #fff;
+      text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+      letter-spacing: 0.5px;
+    }
+    .cart-icon {
+      font-size: 32px;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-5px); }
+    }
+    .sync-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(4px);
+      border-radius: 20px; padding: 5px 12px;
+    }
+    .sync-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #fff;
+      transition: all 0.3s;
+    }
+    .sync-dot.ok     { background: #7fffb2; box-shadow: 0 0 8px #7fffb2; }
+    .sync-dot.busy   { background: #ffd700; box-shadow: 0 0 8px #ffd700; animation: pulse 1s infinite; }
+    .sync-dot.error  { background: #ff6b6b; box-shadow: 0 0 8px #ff6b6b; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .sync-text { font-size: 11px; color: #fff; font-weight: 700; }
+    .header-stats {
+      display: flex; gap: 10px; margin-top: 12px;
+      position: relative; z-index: 1;
+    }
+    .stat-pill {
+      background: rgba(255,255,255,0.3);
+      backdrop-filter: blur(4px);
+      border-radius: 20px; padding: 4px 14px;
+      font-size: 12px; color: #fff; font-weight: 800;
+    }
+
+    /* wave */
+    .wave {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 40px;
+      background: var(--bg);
+      clip-path: ellipse(55% 100% at 50% 100%);
+    }
+
+    /* ===== MAIN ===== */
+    main { max-width: 500px; margin: -20px auto 0; padding: 0 16px; position: relative; }
+
+    /* ===== INPUT CARD ===== */
+    .input-card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 8px 32px rgba(255,107,157,0.15), 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+      border: 2px solid rgba(255,107,157,0.1);
+      animation: slideUp 0.4s ease;
+    }
+    @keyframes slideUp {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* category buttons */
+    .cat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cat-btn {
+      padding: 6px 14px; border-radius: 20px; border: 2.5px solid transparent;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      background: #f5f0fa; color: #9B8EA8;
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+      font-family: 'Nunito', sans-serif;
+    }
+    .cat-btn:hover { transform: scale(1.05); }
+    .cat-btn.active {
+      color: #fff; transform: scale(1.08);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    /* input row */
+    .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .text-input {
+      flex: 1; padding: 12px 16px; border-radius: 16px;
+      border: 2.5px solid #F0EBF8; font-size: 15px;
+      font-family: 'Nunito', sans-serif; font-weight: 600;
+      background: #FAFAFE; color: var(--text); outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .text-input:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 4px rgba(255,107,157,0.12);
+    }
+    .add-btn {
+      width: 50px; height: 50px; border-radius: 16px; border: none;
+      background: linear-gradient(135deg, var(--pink), var(--orange));
+      color: #fff; font-size: 24px; cursor: pointer; font-weight: 700;
+      box-shadow: 0 4px 16px rgba(255,107,157,0.4);
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .add-btn:hover  { transform: scale(1.1); }
+    .add-btn:active { transform: scale(0.95); }
+
+    /* memo */
+    .memo-row { display: flex; align-items: center; gap: 8px; }
+    .memo-input {
+      flex: 1; padding: 8px 14px; border-radius: 12px;
+      border: 2px solid #F0EBF8; font-size: 12px;
+      font-family: 'Nunito', sans-serif; font-weight: 600;
+      background: #FAFAFE; color: var(--sub); outline: none;
+      transition: border-color 0.2s;
+    }
+    .memo-input:focus { border-color: var(--purple); }
+    .memo-label {
+      font-size: 11px; font-weight: 800; color: var(--sub);
+      white-space: nowrap;
+    }
+
+    /* ===== FILTER ===== */
+    .filter-row {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+      margin-bottom: 14px; scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      padding: 6px 16px; border-radius: 20px; border: none;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      white-space: nowrap; font-family: 'Nunito', sans-serif;
+      background: #fff;
+      color: var(--sub);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .filter-btn:hover { transform: scale(1.05); }
+    .filter-btn.active {
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      transform: scale(1.08);
+    }
+
+    /* ===== ITEMS ===== */
+    .group-label {
+      display: flex; align-items: center; gap: 8px;
+      margin: 16px 0 8px 4px;
+    }
+    .group-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .group-title {
+      font-size: 13px; font-weight: 800; color: var(--text);
+    }
+    .group-count {
+      font-size: 11px; color: var(--sub);
+      background: #F5F0FA; border-radius: 10px;
+      padding: 1px 8px;
+    }
+
+    .item-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      display: flex; align-items: flex-start; gap: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 2px solid transparent;
+      transition: all 0.25s cubic-bezier(0.34,1.2,0.64,1);
+      animation: itemIn 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+    @keyframes itemIn {
+      from { opacity:0; transform: scale(0.9) translateY(10px); }
+      to   { opacity:1; transform: scale(1) translateY(0); }
+    }
+    .item-card::before {
+      content: '';
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px;
+      border-radius: 18px 0 0 18px;
+      background: var(--accent-color, #ccc);
+    }
+    .item-card.checked {
+      opacity: 0.55;
+      background: #F9F7FC;
+    }
+    .item-card.checked .item-text { text-decoration: line-through; color: var(--sub); }
+
+    .check-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid;
+      background: transparent; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 14px; color: #fff;
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .check-btn:hover { transform: scale(1.15); }
+
+    .item-body { flex: 1; min-width: 0; }
+    .item-text {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      word-break: break-word; line-height: 1.4;
+    }
+    .item-meta {
+      display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap;
+    }
+    .item-cat-tag {
+      font-size: 10px; font-weight: 800;
+      border-radius: 8px; padding: 2px 8px;
+      opacity: 0.85;
+    }
+    .item-memo {
+      font-size: 11px; color: var(--sub); font-weight: 600;
+      background: #F5F0FA; border-radius: 8px; padding: 2px 8px;
+      max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .del-btn {
+      background: none; border: none; cursor: pointer;
+      color: #D5C8E0; font-size: 16px; padding: 2px;
+      border-radius: 8px; transition: all 0.15s;
+      line-height: 1; flex-shrink: 0;
+    }
+    .del-btn:hover { color: var(--pink); transform: scale(1.2); }
+
+    /* empty */
+    .empty {
+      text-align: center; padding: 48px 20px;
+      color: var(--sub);
+    }
+    .empty-emoji { font-size: 56px; margin-bottom: 12px; animation: wiggle 2s ease-in-out infinite; }
+    @keyframes wiggle {
+      0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(5deg)}
+    }
+    .empty-text { font-size: 15px; font-weight: 700; line-height: 1.8; }
+
+    /* clear btn */
+    .clear-btn {
+      width: 100%; margin-top: 8px; padding: 14px;
+      background: linear-gradient(135deg, #FFE0EE, #FFF0E0);
+      border: 2.5px dashed #FFAACB;
+      border-radius: 18px; color: #FF6B9D; font-size: 13px;
+      font-weight: 800; cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      transition: all 0.2s;
+      display: none;
+    }
+    .clear-btn:hover {
+      background: linear-gradient(135deg, #FFD0E5, #FFE5D0);
+      transform: scale(1.01);
+    }
+
+    /* share tip */
+    .share-tip {
+      margin-top: 20px;
+      background: linear-gradient(135deg, rgba(77,150,255,0.08), rgba(199,125,255,0.08));
+      border: 2px solid rgba(77,150,255,0.2);
+      border-radius: 18px; padding: 14px 16px;
+      font-size: 12px; color: #5A6EA8; font-weight: 700; line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="header-title">
+      <span class="cart-icon">🛒</span>
+      <h1>おかいものリスト</h1>
+    </div>
+    <div class="sync-badge">
+      <div class="sync-dot busy" id="sync-dot"></div>
+      <span class="sync-text" id="sync-text">接続中...</span>
+    </div>
+  </div>
+  <div class="header-stats">
+    <span class="stat-pill" id="remaining">読み込み中...</span>
+    <span class="stat-pill" id="checked-badge" style="display:none"></span>
+  </div>
+  <div class="wave"></div>
+</header>
+
+<main>
+  <!-- Input card -->
+  <div class="input-card">
+    <div class="cat-row" id="cat-btns"></div>
+    <div class="input-row">
+      <input class="text-input" id="item-input" type="text" placeholder="なにを買う？✏️"/>
+      <button class="add-btn" id="add-btn">＋</button>
+    </div>
+    <div class="memo-row">
+      <span class="memo-label">📝 メモ</span>
+      <input class="memo-input" id="memo-input" type="text" placeholder="個数・ブランドなど（任意）"/>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-row" id="filter-btns"></div>
+
+  <!-- List -->
+  <div id="item-list"></div>
+  <button class="clear-btn" id="clear-btn">🎉 チェック済みをまとめて削除</button>
+
+  <div class="share-tip">
+    💌 このページのURLを共有すれば、リアルタイムで同じリストが使えるよ！<br/>
+    片方が追加したら即もう片方に反映されるにゃ🐾
+  </div>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue, set, remove, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAsNf-nZhRvnBBUx5jeZiD_QMPsWmfTRXI",
+    authDomain: "shopping-3595a.firebaseapp.com",
+    databaseURL: "https://shopping-3595a-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "shopping-3595a",
+    storageBucket: "shopping-3595a.firebasestorage.app",
+    messagingSenderId: "257711891194",
+    appId: "1:257711891194:web:114bc4ed34291d5fd7df43"
+  };
+
+  const db = getDatabase(initializeApp(firebaseConfig));
+
+  const CATS = [
+    { id:"food",  label:"🥦 食材",  color:"#6BCB77", bg:"#E8F8EA" },
+    { id:"daily", label:"🧴 日用品", color:"#4D96FF", bg:"#E0EEFF" },
+    { id:"snack", label:"🍫 お菓子", color:"#FF9A3C", bg:"#FFF0E0" },
+    { id:"other", label:"📦 その他", color:"#C77DFF", bg:"#F3E8FF" },
+  ];
+
+  let items  = {};
+  let selCat = "food";
+  let filter = "all";
+
+  function genId() { return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+
+  function setSync(state) {
+    const dot  = document.getElementById("sync-dot");
+    const text = document.getElementById("sync-text");
+    dot.className = "sync-dot " + state;
+    text.textContent = state === "ok" ? "同期済み ✓" : state === "busy" ? "同期中..." : "オフライン";
+  }
+
+  function render() {
+    const all   = Object.values(items);
+    const done  = all.filter(i => i.checked).length;
+    document.getElementById("remaining").textContent = `残り ${all.length - done} 品`;
+    const cb = document.getElementById("checked-badge");
+    if (done > 0) { cb.textContent = `✓ ${done} 完了`; cb.style.display = "inline-block"; }
+    else cb.style.display = "none";
+
+    const shown = filter === "all" ? all : all.filter(i => i.category === filter);
+    const listEl = document.getElementById("item-list");
+    listEl.innerHTML = "";
+
+    if (all.length === 0) {
+      listEl.innerHTML = `<div class="empty">
+        <div class="empty-emoji">🧺</div>
+        <div class="empty-text">まだリストが空にゃ〜！<br/>なにか追加してみて✨</div>
+      </div>`;
+      document.getElementById("clear-btn").style.display = "none";
+      return;
+    }
+
+    const grouped = CATS
+      .map(c => ({ ...c, items: shown.filter(i => i.category === c.id) }))
+      .filter(g => g.items.length > 0);
+
+    if (grouped.length === 0) {
+      listEl.innerHTML = `<div class="empty"><div class="empty-emoji">🔍</div><div class="empty-text">このカテゴリは空にゃ</div></div>`;
+    }
+
+    grouped.forEach(g => {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<div class="group-label">
+        <div class="group-dot" style="background:${g.color}"></div>
+        <span class="group-title">${g.label}</span>
+        <span class="group-count">${g.items.length}</span>
+      </div>`;
+
+      g.items.slice().sort((a,b) => a.addedAt > b.addedAt ? 1 : -1).forEach(item => {
+        const card = document.createElement("div");
+        card.className = "item-card" + (item.checked ? " checked" : "");
+        card.style.setProperty("--accent-color", g.color);
+
+        const checkBtn = document.createElement("button");
+        checkBtn.className = "check-btn";
+        checkBtn.style.borderColor = g.color;
+        checkBtn.style.background  = item.checked ? g.color : "transparent";
+        checkBtn.textContent = item.checked ? "✓" : "";
+        checkBtn.onclick = () => { setSync("busy"); update(ref(db, `items/${item.id}`), { checked: !item.checked }); };
+
+        const body = document.createElement("div");
+        body.className = "item-body";
+        body.innerHTML = `<div class="item-text">${escHtml(item.text)}</div>
+          <div class="item-meta">
+            <span class="item-cat-tag" style="background:${g.bg};color:${g.color}">${g.label}</span>
+            ${item.memo ? `<span class="item-memo">📝 ${escHtml(item.memo)}</span>` : ""}
+          </div>`;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-btn";
+        delBtn.textContent = "✕";
+        delBtn.onclick = () => { setSync("busy"); remove(ref(db, `items/${item.id}`)); };
+
+        card.append(checkBtn, body, delBtn);
+        wrap.appendChild(card);
+      });
+      listEl.appendChild(wrap);
+    });
+
+    const clr = document.getElementById("clear-btn");
+    clr.style.display = done > 0 ? "block" : "none";
+    clr.textContent = `🎉 チェック済み ${done} 品をまとめて削除`;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  // Firebase listener
+  onValue(ref(db, "items"), snap => {
+    items = snap.val() || {};
+    setSync("ok");
+    render();
+  }, () => setSync("error"));
+
+  // Build category buttons
+  const catContainer = document.getElementById("cat-btns");
+  CATS.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "cat-btn" + (c.id === selCat ? " active" : "");
+    btn.textContent = c.label;
+    if (c.id === selCat) { btn.style.background = c.color; btn.style.borderColor = c.color; }
+    btn.onclick = () => {
+      selCat = c.id;
+      document.querySelectorAll(".cat-btn").forEach(b => {
+        const cat = CATS.find(x => x.label === b.textContent);
+        if (!cat) return;
+        if (cat.id === selCat) {
+          b.classList.add("active");
+          b.style.background = cat.color; b.style.borderColor = cat.color;
+        } else {
+          b.classList.remove("active");
+          b.style.background = "#f5f0fa"; b.style.borderColor = "transparent";
+        }
+      });
+    };
+    catContainer.appendChild(btn);
+  });
+
+  // Build filter buttons
+  const filterContainer = document.getElementById("filter-btns");
+  [{ id:"all", label:"🌈 すべて", color:"#FF6B9D" }, ...CATS].forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "filter-btn" + (c.id === "all" ? " active" : "");
+    btn.textContent = c.label;
+    if (c.id === "all") { btn.style.background = c.color; }
+    btn.onclick = () => {
+      filter = c.id;
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        const cat = [{ id:"all", label:"🌈 すべて", color:"#FF6B9D" }, ...CATS].find(x => x.label === b.textContent);
+        if (!cat) return;
+        if (cat.id === filter) {
+          b.classList.add("active"); b.style.background = cat.color; b.style.color = "#fff";
+        } else {
+          b.classList.remove("active"); b.style.background = "#fff"; b.style.color = "#9B8EA8";
+        }
+      });
+      render();
+    };
+    filterContainer.appendChild(btn);
+  });
+
+  function addItem() {
+    const t = document.getElementById("item-input").value.trim();
+    if (!t) return;
+    const memo = document.getElementById("memo-input").value.trim();
+    setSync("busy");
+    const id = genId();
+    set(ref(db, `items/${id}`), {
+      id, text: t, memo: memo || "", category: selCat,
+      checked: false, addedAt: new Date().toISOString()
+    });
+    document.getElementById("item-input").value  = "";
+    document.getElementById("memo-input").value  = "";
+  }
+
+  document.getElementById("add-btn").onclick = addItem;
+  document.getElementById("item-input").addEventListener("keydown", e => { if (e.key === "Enter") addItem(); });
+  document.getElementById("clear-btn").onclick = () => {
+    setSync("busy");
+    Object.values(items).filter(i => i.checked).forEach(i => remove(ref(db, `items/${i.id}`)));
+  };
+</script>
+</body>
+</html>
